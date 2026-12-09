@@ -68,11 +68,28 @@ Admin actions are written to `admin_activity_logs`. User deactivation is a rever
 
 `database/shopsuki.sql` describes a fresh-install schema. For an existing ShopSuki database, run `npm run db:setup`; its migration adds `full_name`, hashed `password`, role/status, password-rotation, permission, activity, and settings fields/tables while preserving legacy `name` and `password_hash` columns for compatibility. Password columns contain password hashes, never plaintext. The PHP code synchronizes both legacy and new name/hash columns.
 
-The products feed contains availability but no real inventory count. Imported available products start with stock 1; set accurate counts in Products & inventory before accepting live orders. Checkout supports Cash on Delivery only; there is no online payment gateway.
+The products feed contains availability but no real inventory count. Imported available products start with stock 1; set accurate counts in Products & inventory before accepting live orders.
 
 ## Customer order history
 
-Checkout saves the authenticated customer ID, delivery/payment details, order totals, and purchased item snapshots to the existing `orders` and `order_items` tables. My Orders reads only rows for the current customer, shows item images and a status progress tracker, and polls for Admin status changes every 12 seconds while the page is open. The order details view includes status history. Admin order statuses are Pending, Confirmed, Preparing, Ready for Delivery, Out for Delivery, Delivered, and Cancelled.
+Checkout saves the authenticated customer ID, delivery/payment details, order totals, and purchased item snapshots to the existing `orders` and `order_items` tables. My Orders reads only rows for the current customer, shows payment references and statuses, item images, and a status progress tracker. Admin order statuses are Pending, Confirmed, Preparing, Ready for Delivery, Out for Delivery, Delivered, and Cancelled.
+
+## PayMongo GCash test setup
+
+GCash uses PayMongo Hosted Checkout v2. It remains unavailable until server credentials are configured and GCash is enabled for the merchant account. Copy the PayMongo **test** secret key and webhook signing secret into the root `.env` file; never put either key in frontend code or commit `.env`:
+
+```env
+APP_BASE_URL=http://localhost:5180
+PAYMONGO_SECRET_KEY=sk_test_your_test_key
+PAYMONGO_WEBHOOK_SECRET=your_test_webhook_signing_secret
+PAYMONGO_GCASH_ENABLED=1
+```
+
+In Admin → Website settings, set **GCash** to Enabled. The checkout only shows GCash when both server secrets are present and enabled. Keep the PayMongo dashboard in test mode while testing. To receive webhooks from PayMongo on a local XAMPP server, expose the PHP/Vite app through a public HTTPS tunnel and register `https://YOUR-TUNNEL/api/webhooks/paymongo.php` in PayMongo Developer Tools → Webhooks. Subscribe to `checkout_session.payment.paid` and `payment.refunded`; put that endpoint's signing secret in `PAYMONGO_WEBHOOK_SECRET`. Set `APP_BASE_URL` to the same public tunnel URL while testing hosted redirects.
+
+The backend creates one PayMongo checkout session per order, stores its session ID and reference, and redirects the customer to PayMongo. The return page checks status server-to-server; the signed webhook is the source of truth for payment success. The webhook deduplicates event IDs and validates the session, order reference, currency, and exact amount before marking an order paid. A return URL or payment screenshot cannot mark an order paid. Customer and Admin order pages expose payment status and references; Admin → Orders → Payment Management provides searchable payment records. Checkout sessions do not expire automatically at PayMongo, so use **Cancel payment request** to expire one through PayMongo; the app records Expired only after PayMongo confirms it.
+
+Live payments require live keys, an HTTPS `APP_BASE_URL`, a live-mode webhook endpoint/secret, and GCash activation on the PayMongo merchant account. Do not switch to live keys until the test flow and webhook verification have been completed.
 ## API and access checks
 
 Customer endpoints are under `/api/*.php`; protected staff APIs are under `/api/admin/*.php`. Staff APIs enforce role, permission, active account status, password rotation, and CSRF on the server. Product Admin cannot manage orders, and Orders Admin cannot manage products, and public registration cannot grant an elevated role.
