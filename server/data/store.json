@@ -1,0 +1,87 @@
+{
+  "carts": {
+    "b6726683-1e63-4105-a126-de4c18be00a4": []
+  },
+  "favorites": {
+    "b6726683-1e63-4105-a126-de4c18be00a4": []
+  },
+  "orders": [
+    {
+      "id": "SS-MXFSVDJK-0C0789",
+      "sessionId": "b6726683-1e63-4105-a126-de4c18be00a4",
+      "items": [
+        {
+          "id": "6783842222229:39946434314389",
+          "productId": null,
+          "variantId": null,
+          "name": "Nescafe Classic Sticks 1.9g x 48's",
+          "brand": "Nestle",
+          "variantName": "Default Title",
+          "image": "https://cdn.shopify.com/s/files/1/0476/0266/3573/files/104692522.jpg?v=1739181985",
+          "price": 160.2,
+          "quantity": 1
+        },
+        {
+          "id": "6783842091157:39946434117781",
+          "productId": null,
+          "variantId": null,
+          "name": "Milo Activ-Go 24g x 12's",
+          "brand": "Nestle",
+          "variantName": "Default Title",
+          "image": "https://cdn.shopify.com/s/files/1/0476/0266/3573/files/104232245.png?v=1715654511",
+          "price": 128.6,
+          "quantity": 2
+        },
+        {
+          "id": "8967323418773:46640519708821",
+          "productId": null,
+          "variantId": null,
+          "name": "Usams Round Charging And Data Cable Lightning",
+          "brand": "Usams",
+          "variantName": "Black",
+          "image": "https://cdn.shopify.com/s/files/1/0476/0266/3573/files/6958444962009-Copy.jpg?v=1763691980",
+          "price": 106,
+          "quantity": 1
+        }
+      ],
+      "itemCount": 4,
+      "total": 523.4,
+      "status": "received",
+      "createdAt": "2026-12-09T07:21:52.977Z",
+      "customer": {}
+    },
+    {
+      "id": "SS-MXFTJ132-A9BEFB",
+      "sessionId": "b6726683-1e63-4105-a126-de4c18be00a4",
+      "items": [
+        {
+          "id": "6783842091157:39946434117781",
+          "productId": "6783842091157",
+          "variantId": "39946434117781",
+          "name": "Milo Activ-Go 24g x 12's",
+          "brand": "Nestle",
+          "variantName": "Default Title",
+          "image": "https://cdn.shopify.com/s/files/1/0476/0266/3573/files/104232245.png?v=1715654511",
+          "price": 128.6,
+          "quantity": 1
+        },
+        {
+          "id": "6948597235861:40477629743253",
+          "productId": "6948597235861",
+          "variantId": "40477629743253",
+          "name": "Chicken Thighs",
+          "brand": "KCC",
+          "variantName": "Approx. 1kg",
+          "image": "https://cdn.shopify.com/s/files/1/0476/0266/3573/products/107989435-ChickenThighs_Approx.1kg.jpg?v=1642910723",
+          "price": 265.1,
+          "quantity": 1
+        }
+      ],
+      "itemCount": 2,
+      "total": 393.70000000000005,
+      "status": "received",
+      "createdAt": "2026-12-09T07:40:16.577Z",
+      "customer": {}
+    }
+  ]
+}

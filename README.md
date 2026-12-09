@@ -1,56 +1,80 @@
-# ShopSuki Zamboanga Homepage
+# ShopSukiNiNovie account management
 
-A desktop-first grocery storefront homepage built with React and Vite. The visual system uses the requested forest green, sage, warm sand, and cream palette with light glass effects and green-to-white gradients.
+ShopSukiNiNovie is a React storefront with a PHP 8.2 and MySQL backend for XAMPP. Customer accounts and shopping data remain in the existing MySQL database. The account-management install adds roles, account status, permission assignments, a system activity log, and website settings without deleting existing customer or order records.
 
-## Run in VS Code
+## Run on XAMPP
 
-1. Extract the ZIP file.
-2. Open the extracted project folder in VS Code.
-3. Open a terminal in that folder and run:
+1. Start **MySQL** in the XAMPP Control Panel.
+2. Open Command Prompt in this project folder.
+3. Run `npm install` once.
+4. Copy `.env.example` to `.env` and update the MySQL credentials if needed. Standard XAMPP defaults are `127.0.0.1:3306`, user `root`, blank password, database `shopsuki_db`.
+5. For a **fresh, empty database only**, import `database/shopsuki.sql` in phpMyAdmin first. Do not import it over the existing database; the current database already has the storefront tables and data.
+6. Run the non-destructive schema and account setup:
 
-   ```bash
-   npm install
+   ```bat
+   npm run db:setup
+   ```
+
+7. Import the existing grocery catalog into MySQL:
+
+   ```bat
+   npm run db:import-products
+   ```
+
+8. Start the site and PHP API together:
+
+   ```bat
    npm run dev
    ```
 
-4. Open the local URL Vite prints in the terminal (usually `http://localhost:5180`).
-5. To refresh the ShopSuki listings later, run `npm run import:products` from the project folder.
+9. Open **http://localhost:5180**. Keep the terminal open; Ctrl+C stops both services. `npm install` is the correct package command.
 
-## Folders
+The frontend uses port 5180 and PHP uses 5182. If `EADDRINUSE` appears, close the older app terminal or stop the process using the port, then run `npm run dev` again. `PHP_CLI`, `PHP_API_PORT`, and `VITE_PORT` can be set in `.env` if your XAMPP path or ports differ.
 
-- `src/components/` — homepage, catalog, product pages, and shared UI
-- `src/components/cart/` — shopping cart drawer
-- `src/hooks/` — persistent cart and favorites state
-- `src/data/` — homepage data and department/category mappings
-- `src/styles/` — global styles and responsive layout
-- `scripts/` — product catalog importer
-- `public/data/` — imported product catalog JSON
-- `public/images/` — ShopSuki logo artwork
-- `dist/` — production build output
+## Initial accounts
 
-The ZIP includes 16,380 ShopSuki Zamboanga products with 18,121 variants. The import command reads the public product feed page by page and refreshes names, brands, categories, prices, availability, variants, option labels, and any seller description included in the feed. Product images load from ShopSuki's image CDN; the ZIP does not bundle thousands of image files locally.
+The first `npm run db:setup` creates exactly 23 bootstrap accounts in addition to any existing users: one Super Admin, two Admins, and 20 testing Customers. A database marker prevents later setup runs from duplicating these accounts. Public customer registration remains open with no 20-customer cap and always assigns the customer role.
 
-## Shopping interactions
+Each bootstrap account gets a cryptographically random one-time password and must change it at first sign-in. Setup writes the one-time credentials to `private/initial-account-credentials.txt`, outside the public web directory; the `private/` directory is ignored by Git and excluded from the project ZIP. Save the credentials securely and delete that file after use. The credentials are never rendered on website pages. If setup reports that the accounts already exist, it will not reset their passwords or display credentials again.
 
-- The header search and catalog search stay in sync.
-- Product cards can be added to the cart or saved to favorites.
-- Cart contents and favorites persist in the browser on that computer.
-- The cart drawer opens above the page header and has an expand/restore control for a wider two-column view of cart items.
-- The cart supports quantity changes and shows a subtotal. The checkout button is a prototype notice; checkout, accounts, and order submission have not been connected yet.
-- Product image or title opens its own `/products/<handle>` page. Products with variants show their applicable options and prices, a gallery, quantity controls, availability, and related products. Selecting a variant updates the page URL with its variant ID.
-- The product page shows the running total for the selected quantity, and cart rows show each item's extended total as quantities change.
-- Product descriptions appear below the purchase panel in the right column. The page uses description text in the local catalog when present, then tries the public ShopSuki product listing. Ingredients, nutrition, storage, health, or expiry details are only shown when supplied by the seller; otherwise the page links to that product's ShopSuki listing.
-- The catalog navigation opens a department menu based on the ShopSuki categories. Selecting a department or subcategory opens the catalog with matching products. The catalog's brand, category, price, and size filters appear only when applicable to the current results.
+If this is a fresh installation, use the Super Admin credentials from that private file. The test customer emails are `customer01@shopsuki.test` through `customer20@shopsuki.test`; each temporary password is in the same file.
 
-## Homepage update
+## Login portals
 
-- The desktop homepage puts “Our Top Categories” before its featured aisles: Your favorites, Everyday favorites, Christmas essentials, Christmas decor & accessories, Suki Sulit Deals, Best selling products, New products, and Exclusive products.
-- “Browse all products” opens a full department menu. Selecting a department, category, or Suki Savings opens the catalog with the relevant products. The category picker sits level with search above the product cards. Product cards lift gently with a soft sage glow on hover, without tilting or changing the product image.
-- Search fields share the same border and focus treatment. The catalog has dynamic brand, category, price, and size filters that hide when they do not apply to the selected products.
-- Key actions such as Cart and Add are solid bright orange. Secondary controls stay transparent until hover, then turn orange; press feedback uses a darker orange.
-- A continuously scrolling, non-interactive ticker includes every product-feed brand plus selected community partners. Brand tiles use representative product photos when available; partner-only names use simple initials instead of official logo files.
-- The hero text and item cards have their own entrance animations. The brand strip and top-category cards stay visible while other product sections reveal smoothly as they enter the viewport. The hero item carousel changes at a medium pace. After three card changes, a cursor travels to the demo checkout button, shows hover and press feedback, then displays a success state. The demo does not place an order.
-- The cart-runner logo enters and waves whenever the page is opened or refreshed.
-- The six top-category cards use photos from their matching product categories, with their “View selection” captions removed.
-- Product photos still load from ShopSuki's image CDN; this ZIP does not bundle the thousands of source photos locally.
-- Entrance, hover, and press animations respect the browser's reduced-motion preference.
+- Customers: `http://localhost:5180/login.php` (the storefront also uses `/sign-in` and `/create-account`)
+- Admin: `http://localhost:5180/admin/login.php`
+- Super Admin: `http://localhost:5180/superadmin/login.php`
+
+The dashboard pages require a valid PHP session and verify the role server-side. An Admin account cannot access Super Admin APIs. Initial account passwords are hashed with `password_hash()`, checked with `password_verify()`, and sessions regenerate after sign-in.
+
+## Roles and permissions
+
+- **Super Admin:** full access to users, Admin accounts and permissions, products, categories, stock, orders, activity logs, and website settings. Only this role can create additional Admin accounts or change account status/permissions.
+- **Product Admin:** product and category management plus inventory. This includes adding, editing, and deleting products, changing prices, and setting stock levels.
+- **Orders Admin:** orders, delivery/customer details, order status updates, and customer account viewing.
+- **Customer:** public registration, product browsing, cart, wishlist, checkout, order history, and profile management.
+
+Admin actions are written to `admin_activity_logs`. User deactivation is a reversible status change; it preserves orders and account history. The final active Super Admin cannot deactivate themself or be removed as the last Super Admin.
+
+## Quick checks
+
+- Visit `http://localhost:5180/api/health.php`; it should report the PHP backend and MySQL database as healthy.
+- Sign in with a bootstrap account from the private credentials file. The first sign-in must require a password change.
+- Product Admin should have Products & inventory and Categories, but no Orders section.
+- Orders Admin should have Orders and Customers, but no Products & inventory section.
+- Super Admin should have user/admin management, products, orders, activity, and settings.
+
+## Database
+
+`database/shopsuki.sql` describes a fresh-install schema. For an existing ShopSuki database, run `npm run db:setup`; its migration adds `full_name`, hashed `password`, role/status, password-rotation, permission, activity, and settings fields/tables while preserving legacy `name` and `password_hash` columns for compatibility. Password columns contain password hashes, never plaintext. The PHP code synchronizes both legacy and new name/hash columns.
+
+The products feed contains availability but no real inventory count. Imported available products start with stock 1; set accurate counts in Products & inventory before accepting live orders. Checkout supports Cash on Delivery only; there is no online payment gateway.
+
+## Customer order history
+
+Checkout saves the authenticated customer ID, delivery/payment details, order totals, and purchased item snapshots to the existing `orders` and `order_items` tables. My Orders reads only rows for the current customer, shows item images and a status progress tracker, and polls for Admin status changes every 12 seconds while the page is open. The order details view includes status history. Admin order statuses are Pending, Confirmed, Preparing, Ready for Delivery, Out for Delivery, Delivered, and Cancelled.
+## API and access checks
+
+Customer endpoints are under `/api/*.php`; protected staff APIs are under `/api/admin/*.php`. Staff APIs enforce role, permission, active account status, password rotation, and CSRF on the server. Product Admin cannot manage orders, and Orders Admin cannot manage products, and public registration cannot grant an elevated role.
+
+The account schema uses `full_name` and a `password` field that stores a PHP password hash, plus `role`, `status`, `created_at`, and `updated_at`. Existing `name` and `password_hash` fields remain synchronized to preserve current app and database relationships.

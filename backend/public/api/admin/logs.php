@@ -1,0 +1,2 @@
+<?php
+require_once __DIR__.'/../../../config/bootstrap.php';require_method('GET');$u=require_admin($pdo,'activity.view');$q=$pdo->query('SELECT l.id,l.action,l.target_type,l.target_id,l.details_json,l.ip_address,l.created_at,u.full_name actor_name,u.email actor_email FROM admin_activity_logs l LEFT JOIN users u ON u.id=l.actor_user_id ORDER BY l.created_at DESC LIMIT 500');$rows=$q->fetchAll();foreach($rows as &$r)$r['details']=json_decode($r['details_json']??'{}',true)?:[];unset($r);json_response(['logs'=>$rows]);

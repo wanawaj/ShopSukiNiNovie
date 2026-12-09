@@ -6,6 +6,10 @@ import ProductPage from "./ProductPage.jsx";
 import CartDrawer from "./cart/CartDrawer.jsx";
 import ArrowIcon from "./ui/ArrowIcon.jsx";
 import { useShoppingCart } from "../hooks/useShoppingCart.js";
+import { api } from "../lib/api.js";
+import { CustomerAuthPage, CustomerAccountPage } from "./CustomerAccount.jsx";
+import "../styles/account.css";
+import CheckoutPage, { OrderConfirmationPage } from "./CheckoutPage.jsx";
 
 function Icon({ name, size = 20 }) {
   const paths = {
@@ -46,7 +50,7 @@ function MegaMenu({ products, activeDepartment, onDepartmentChange, onBrowseAll,
   </div>;
 }
 
-function Header({ query, onQueryChange, itemCount, onOpenCart, onSearchSubmit, onOpenCatalog, onOpenDepartment, logoIntro, products }) {
+function Header({ query, onQueryChange, itemCount, onOpenCart, onSearchSubmit, onOpenCatalog, onOpenDepartment, logoIntro, products, customer, onAccountClick }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [activeDepartment, setActiveDepartment] = useState("Food");
   const menuRef = useRef(null);
@@ -67,13 +71,13 @@ function Header({ query, onQueryChange, itemCount, onOpenCart, onSearchSubmit, o
       </label>
       <div className="header-actions">
         <a className="location-pill" href="#categories"><span className="location-icon"><Icon name="pin" size={18} /></span><span><small>Deliver to</small><strong>Zamboanga</strong></span><i className="chevron" aria-hidden="true" /></a>
-        <a className="account-link" href="#help"><span className="action-icon"><Icon name="user" size={19} /></span><span>Sign in</span></a>
+        <button className="account-link" type="button" onClick={onAccountClick}><span className="action-icon"><Icon name="user" size={19} /></span><span>{customer ? "My Account" : "Sign in"}</span></button>
         <button className="cart-button" type="button" onClick={onOpenCart} aria-label={`Your cart, ${itemCount} items`}><Icon name="cart" /><span className="cart-count">{itemCount}</span></button>
       </div>
     </div>
     <div className="header-navigation" ref={menuRef}>
       <nav className="category-nav page-shell" aria-label="Main categories">
-        <button className={`nav-all${menuOpen ? " is-open" : ""}`} type="button" aria-expanded={menuOpen} aria-controls="mega-menu" onClick={() => setMenuOpen((open) => !open)}><span className="menu-lines" aria-hidden="true"><i /><i /><i /></span> Browse all products</button>
+        <button className={`browse-all${menuOpen ? " is-open" : ""}`} type="button" aria-expanded={menuOpen} aria-controls="mega-menu" onClick={() => setMenuOpen((open) => !open)}><span className="menu-lines" aria-hidden="true"><i /><i /><i /></span> Browse all products</button>
       </nav>
       {menuOpen && <div id="mega-menu"><MegaMenu products={products} activeDepartment={activeDepartment} onDepartmentChange={setActiveDepartment} onBrowseAll={() => { setMenuOpen(false); onOpenCatalog(); }} onSelectCategory={(category, department) => { setMenuOpen(false); onOpenDepartment(department, category); }} /></div>}
     </div>
@@ -142,7 +146,7 @@ function Hero() {
 const services = [
   { icon: "truck", title: "Next-day delivery", detail: "Order before midnight, subject to available slots", tone: "coral" },
   { icon: "card", title: "Easy payment options", detail: "Cash, swipe, GCash, or pay online", tone: "rose" },
-  { icon: "heart", title: "Here when you need us", detail: "Support every day, 7:30 am–10 pm", tone: "peach" },
+  { icon: "heart", title: "Here when you need us", detail: "Support every day, 7:30 AM - 10:00 PM", tone: "peach" },
 ];
 
 function ServiceRow() {
@@ -209,22 +213,33 @@ function Footer() {
   return <footer className="site-footer" id="help"><div className="footer-inner page-shell">
     <div className="footer-brand-block"><Brand footer /><p>Everyday groceries for homes in Zamboanga City.</p></div>
     <div className="footer-column"><strong>Explore</strong><a href="#categories">Shop categories</a><a href="#featured">Everyday favorites</a></div>
-    <div className="footer-column"><strong>We're here to help</strong><span>Customer support</span><span>7:30 am–10 pm, daily</span></div>
+    <div className="footer-column"><strong>We're here to help</strong><span>Customer support</span><span>Daily, 7:30 AM - 10:00 PM</span></div>
     <div className="footer-location"><span className="footer-location-dot" /><span><small>Serving</small><strong>Zamboanga City</strong></span></div>
-  </div><div className="footer-bottom page-shell"><span>© ShopSuki Zamboanga</span><a href="https://zbga.shopsuki.ph/" target="_blank" rel="noreferrer">Visit ShopSuki Zamboanga</a></div></footer>;
+  </div><div className="footer-bottom page-shell"><span>&copy; ShopSuki Zamboanga</span><a href="https://zbga.shopsuki.ph/" target="_blank" rel="noreferrer">Visit ShopSuki Zamboanga</a></div></footer>;
 }
 
 export default function App() {
   const [query, setQuery] = useState("");
   const [cartOpen, setCartOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  const [recentOrder, setRecentOrder] = useState(null);
   const [products, setProducts] = useState([]);
+  const [customer, setCustomer] = useState(null);
+  const [authLoading, setAuthLoading] = useState(true);
   const [currentLocation, setCurrentLocation] = useState(`${window.location.pathname}${window.location.search}`);
   const [logoIntro] = useState(true);
-  const shoppingCart = useShoppingCart();
+  const shoppingCart = useShoppingCart(customer?.id);
 
   useEffect(() => {
-    fetch("/data/products.json").then((response) => response.json()).then((data) => setProducts(data.products ?? [])).catch(() => setProducts([]));
+    let active = true;
+    api.me().then((data) => { if (!active) return; if (data.user?.role === "customer") setCustomer(data.user); else if (data.user?.role === "admin") window.location.replace("/admin/dashboard.php"); else if (data.user?.role === "super_admin") window.location.replace("/superadmin/dashboard.php"); }).catch(() => {}).finally(() => { if (active) setAuthLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  useEffect(() => {
+    api.getProducts()
+      .then((data) => setProducts(data.products ?? []))
+      .catch((error) => { setProducts([]); setNotice(error.message || "The product catalog could not be loaded from MySQL."); });
     const handlePopState = () => setCurrentLocation(`${window.location.pathname}${window.location.search}`);
     window.addEventListener("popstate", handlePopState);
     return () => window.removeEventListener("popstate", handlePopState);
@@ -260,10 +275,30 @@ export default function App() {
   }, [notice]);
 
   const onCloseCart = () => setCartOpen(false);
+  async function submitOrder(delivery) {
+    if (!shoppingCart.items.length) return;
+    try {
+      let idempotencyKey=sessionStorage.getItem("shopsuki-checkout-key");
+      if(!idempotencyKey){idempotencyKey=globalThis.crypto?.randomUUID?.()||(Date.now().toString(36)+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));sessionStorage.setItem("shopsuki-checkout-key",idempotencyKey)}
+      const result = await api.createOrder({ ...delivery, idempotencyKey, sessionId:shoppingCart.sessionId, items:shoppingCart.items });
+      shoppingCart.clearCart();
+      sessionStorage.removeItem("shopsuki-checkout-key");
+      setCartOpen(false);
+      setRecentOrder(result.order);
+      navigateToPath("/order-confirmation");
+    } catch (error) {
+      setNotice(error.message || "We couldn't submit your order. Please try again.");
+    }
+  }
   const currentPath = currentLocation.split("?")[0];
   const currentHandle = currentPath.match(/^\/products\/([^/]+)/)?.[1];
   const currentProduct = currentHandle ? products.find((product) => product.handle === currentHandle) : null;
 
+  function navigateToPath(nextPath) { window.history.pushState({}, "", nextPath); setCurrentLocation(nextPath); window.scrollTo({ top:0, behavior:"smooth" }); }
+  function navigateToAuth(mode) { const dest=mode === "register" ? "/create-account" : "/sign-in"; const returnTo=new URLSearchParams(window.location.search).get("returnTo"); navigateToPath(returnTo === "/checkout" ? `${dest}?returnTo=%2Fcheckout` : dest); }
+  function handleAuthSuccess(user) { setCustomer(user); const returnTo=new URLSearchParams(window.location.search).get("returnTo"); navigateToPath(returnTo === "/checkout" ? "/checkout" : "/account"); }
+  async function handleSignOut() { try { await api.logout(); } finally { setCustomer(null); navigateToPath("/"); } }
+  function beginCheckout() { setCartOpen(false); if (!shoppingCart.items.length) return; if (!customer) { navigateToPath("/sign-in?returnTo=%2Fcheckout"); return; } navigateToPath("/checkout"); }
   function navigateToProduct(product) {
     const nextPath = product ? `/products/${product.handle}` : "/";
     window.history.pushState({}, "", nextPath);
@@ -317,7 +352,7 @@ export default function App() {
   }
 
   const catalogParams = new URLSearchParams(currentLocation.split("?")[1] || "");
-  return <><Header query={query} onQueryChange={setQuery} itemCount={shoppingCart.itemCount} onOpenCart={() => setCartOpen(true)} onSearchSubmit={submitSearch} onOpenCatalog={() => navigateToCatalog()} onOpenDepartment={navigateToDepartment} logoIntro={logoIntro} products={products} /><main id="top">{currentProduct ? <ProductPage product={currentProduct} products={products} onAdd={(product, variant, quantity) => { shoppingCart.addItem(product, variant, quantity); setCartOpen(true); }} onOpenProduct={navigateToProduct} onVariantChange={selectVariant} /> : currentPath === "/collections/all" ? <ProductCatalog products={products} query={query} onQueryChange={setQuery} onAdd={shoppingCart.addItem} favorites={shoppingCart.favorites} onToggleFavorite={shoppingCart.toggleFavorite} onOpenProduct={navigateToProduct} initialDepartment={catalogParams.get("department") || ""} initialCategory={catalogParams.get("category") || ""} /> : <><Hero /><BrandTicker products={products} /><Categories products={products} />
+  return <><Header query={query} onQueryChange={setQuery} itemCount={shoppingCart.itemCount} onOpenCart={() => setCartOpen(true)} onSearchSubmit={submitSearch} onOpenCatalog={() => navigateToCatalog()} onOpenDepartment={navigateToDepartment} logoIntro={logoIntro} products={products} customer={customer} onAccountClick={() => customer ? navigateToPath("/account") : navigateToAuth("login")} /><main id="top">{currentProduct ? <ProductPage product={currentProduct} products={products} onAdd={(product, variant, quantity) => { shoppingCart.addItem(product, variant, quantity); setCartOpen(true); }} onOpenProduct={navigateToProduct} onVariantChange={selectVariant} /> : currentPath === "/checkout" ? (authLoading ? <section className="account-page page-shell"><p>Checking your account…</p></section> : customer ? <CheckoutPage customer={customer} items={shoppingCart.items} subtotal={shoppingCart.subtotal} onBack={() => navigateToPath("/")} onSubmit={submitOrder} /> : <CustomerAuthPage mode="login" onModeChange={navigateToAuth} onSuccess={handleAuthSuccess} />) : currentPath === "/order-confirmation" ? <OrderConfirmationPage order={recentOrder} onTrackOrders={()=>navigateToPath("/account")} onContinueShopping={()=>navigateToCatalog()} /> : currentPath === "/account" ? (authLoading ? <section className="account-page page-shell"><p>Loading your account…</p></section> : customer ? <CustomerAccountPage customer={customer} onCustomerChange={setCustomer} onSignOut={handleSignOut} onShopNow={() => navigateToCatalog()} /> : <CustomerAuthPage mode="login" onModeChange={navigateToAuth} onSuccess={handleAuthSuccess} />) : currentPath === "/sign-in" ? <CustomerAuthPage mode="login" onModeChange={navigateToAuth} onSuccess={handleAuthSuccess} /> : currentPath === "/create-account" ? <CustomerAuthPage mode="register" onModeChange={navigateToAuth} onSuccess={handleAuthSuccess} /> : currentPath === "/collections/all" ? <ProductCatalog products={products} query={query} onQueryChange={setQuery} onAdd={shoppingCart.addItem} favorites={shoppingCart.favorites} onToggleFavorite={shoppingCart.toggleFavorite} onOpenProduct={navigateToProduct} initialDepartment={catalogParams.get("department") || ""} initialCategory={catalogParams.get("category") || ""} /> : <><Hero /><BrandTicker products={products} /><Categories products={products} />
     <ProductShelf kicker="SAVED FOR YOU" title="Your favorites" description="Your saved grocery picks, ready when you are." items={favoriteProducts} products={products} addItem={shoppingCart.addItem} favorites={shoppingCart.favorites} toggleFavorite={shoppingCart.toggleFavorite} onOpenProduct={navigateToProduct} emptyMessage="Tap a heart on any product to build your favorites list." />
     <ProductShelf id="featured" kicker="LOVED BY LOCAL SUKIS" title="Everyday favorites" description="Customer favorites for the weekly shop." items={everydayProducts} products={products} addItem={shoppingCart.addItem} favorites={shoppingCart.favorites} toggleFavorite={shoppingCart.toggleFavorite} onOpenProduct={navigateToProduct} />
     <ProductShelf kicker="SEASONAL PICKS" title="Christmas essentials" items={christmasProducts} products={products} addItem={shoppingCart.addItem} favorites={shoppingCart.favorites} toggleFavorite={shoppingCart.toggleFavorite} onOpenProduct={navigateToProduct} />
@@ -327,7 +362,7 @@ export default function App() {
     <ProductShelf kicker="JUST ADDED TO OUR PICKS" title="New products" items={newProducts} products={products} addItem={shoppingCart.addItem} favorites={shoppingCart.favorites} toggleFavorite={shoppingCart.toggleFavorite} onOpenProduct={navigateToProduct} />
     <ProductShelf kicker="LOCAL & SHOP PICKS" title="Exclusive products" items={exclusiveProducts} products={products} addItem={shoppingCart.addItem} favorites={shoppingCart.favorites} toggleFavorite={shoppingCart.toggleFavorite} onOpenProduct={navigateToProduct} />
     </>}</main><Footer />
-    <CartDrawer open={cartOpen} items={shoppingCart.items} itemCount={shoppingCart.itemCount} subtotal={shoppingCart.subtotal} onClose={onCloseCart} onQuantityChange={shoppingCart.setQuantity} onCheckout={() => setNotice("Checkout is the next step we’ll build for the project.")} />
+    <CartDrawer open={cartOpen} items={shoppingCart.items} itemCount={shoppingCart.itemCount} subtotal={shoppingCart.subtotal} onClose={onCloseCart} onQuantityChange={shoppingCart.setQuantity} onCheckout={beginCheckout} />
     {notice && <div className="app-toast" role="status">{notice}</div>}
   </>;
 }

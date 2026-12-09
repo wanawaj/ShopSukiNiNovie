@@ -1,4 +1,4 @@
-﻿node_modules/
+node_modules/
 dist/
 .vite/
 .env
@@ -6,3 +6,6 @@ dist/
 !.env.example
 .DS_Store
 Thumbs.db
+
+private/
+backend/private/
